@@ -31,6 +31,8 @@ data/processed/*
 !data/processed/.gitkeep
 *.duckdb
 *.duckdb.wal
+data/packages/
+esco-package*/
 reports/figures/*
 !reports/figures/.gitkeep
 reports/tables/*

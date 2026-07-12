@@ -45,3 +45,13 @@ metadata. Successful records are atomically published as partitioned Parquet.
 DuckDB views query the partitions in place rather than copying them into a
 database. Validation reports preserve snapshot lineage and are not labor-market
 findings. Skill extraction and downstream analytics remain unimplemented.
+
+## Session 4 taxonomy layer
+
+ESCO is imported from a user-supplied official CSV package. Header-based discovery
+decouples the importer from changing release filenames while requiring explicit,
+validated table shapes. Five normalized Parquet tables are atomically published
+under provider, version, and language partitions. DuckDB views provide validation
+and read-only lookup. Alias normalization preserves punctuation, and collisions or
+blocked aliases never become certain matches. This is candidate indexing only;
+job-posting skill extraction remains out of scope.

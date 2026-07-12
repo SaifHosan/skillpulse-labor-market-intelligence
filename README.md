@@ -72,6 +72,23 @@ partitions under `data/processed/job_postings/schema_version=1.0.0/source=.../`.
 Raw snapshots preserve source responses; canonical Parquet provides normalized,
 typed query data. See `docs/data_dictionary.md` for mappings and limitations.
 
+Session 4 imports a user-provided official ESCO CSV package without relying on a
+permanent download URL:
+
+```bash
+uv run skillpulse taxonomy import-esco --path PATH --version VERSION --dry-run
+uv run skillpulse taxonomy import-esco --path PATH --version VERSION
+uv run skillpulse taxonomy validate --root IMPORT_DIRECTORY --json
+uv run skillpulse taxonomy search "machine learning" --root IMPORT_DIRECTORY
+uv run skillpulse taxonomy collisions --root IMPORT_DIRECTORY
+uv run skillpulse taxonomy occupation "data scientist" --root IMPORT_DIRECTORY
+```
+
+The import creates five immutable Parquet tables under
+`data/processed/taxonomy/provider=esco/version=.../language=en/`. Search provides
+candidate retrieval only; it does not extract skills from job advertisements.
+See `docs/taxonomy.md` for package discovery, licensing, and lookup semantics.
+
 ## Synthetic fixture
 
 `data/samples/synthetic_job_posting.json` is a tiny, invented fixture for local

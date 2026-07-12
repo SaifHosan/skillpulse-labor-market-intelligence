@@ -2,67 +2,56 @@
 
 ## Current milestone
 
-Session 3 — NYC Jobs ingestion and canonical multi-source job schema.
+Session 4 — ESCO taxonomy ingestion, validation, and alias indexing.
 
 ## Completed
 
-- Session 1 repository foundation and Session 2 USAJOBS ingestion remain intact.
-- Configurable NYC Open Data Socrata adapter for dataset `kpav-sd4t` with limits,
-  pagination, date filters, timeout, bounded retries, pacing, dry-run planning,
-  immutable page snapshots, versioned manifests, and SHA-256 checksums.
-- Typed canonical `JobPosting` schema version `1.0.0`, deterministic posting IDs,
-  UTC timestamps, decimal-safe salaries, and structured transformation rejections.
-- Source transformations for USAJOBS current/historical shapes and NYC Jobs.
-- Atomic immutable Hive-partitioned Parquet output with lineage manifests.
-- DuckDB view creation and JSON/human-readable validation reports.
-- Canonical data dictionary, source mappings, and documented limitations.
+- Sessions 1–3 foundation, job-source ingestion, and canonical postings remain
+  intact.
+- User-provided ESCO CSV package discovery based on validated headers rather than
+  release-specific filenames, with actionable missing/duplicate/schema errors.
+- English taxonomy import with repository-relative or absolute package paths and
+  explicit taxonomy-version metadata.
+- Five normalized, explicitly typed Parquet tables: skills, skill aliases, skill
+  relations, occupations, and occupation-skill relations.
+- Atomic publication, overwrite protection, source/output SHA-256 checksums,
+  structured rejections, detailed import manifest, and DuckDB views.
+- Conservative Unicode/case/whitespace alias normalization that preserves technical
+  punctuation; deterministic collision reports and versioned blocked aliases.
+- Exact preferred/alternative/normalized lookup, deterministic fuzzy candidate
+  ranking, URI lookup, occupation search, and occupation-to-skill lookup.
+- Human-readable and JSON validation plus taxonomy CLI dry-run/import/query commands.
 
 ## Verification
 
-- CPython 3.12.13 on Windows.
+- Verification environment: CPython 3.12.13 on Windows.
 - `uv sync`: passed; 34 packages resolved and 33 installed packages checked.
-- All requested CLI help commands: passed.
-- `uv run pytest`: 17 tests passed with 80% total coverage.
-- `uv run ruff format --check .`: 21 files already formatted.
+- All requested taxonomy CLI help commands: passed.
+- `uv run pytest`: 30 tests passed with 85% total coverage.
+- `uv run ruff format --check .`: passed; 23 files formatted.
 - `uv run ruff check .`: passed.
-- `uv run mypy src`: passed for 16 source files.
-- NYC ingestion, both source transforms, Parquet/DuckDB, and validation smoke tests
-  are fixture-backed and passed.
-
-## Live NYC compatibility check
-
-- Checked 2026-07-12 at 11:56:57 UTC against the configured public Socrata
-  resource `kpav-sd4t` using the existing adapter without authentication.
-- Scope was exactly two read-only GET results: limit 2, page size 1, two pages of
-  one object each. HTTP retrieval succeeded and the response was an array of
-  objects. Temporary raw and processed files were automatically deleted.
-- Confirmed live fields: `job_id`, `business_title`, `agency`, `work_location`,
-  `posting_date`, `post_until`, `posting_updated`, `salary_range_from`,
-  `salary_range_to`, `salary_frequency`, `job_description`,
-  `minimum_qual_requirements`, and the stable dataset reference inputs.
-- `preferred_skills` was absent from both sampled records and remains optional.
-  Its availability beyond this sample is uncertain. The sample also confirmed
-  that `job_id` can repeat, which validation reports explicitly.
-- Both records transformed successfully. The check identified `post_until` as
-  the compatible closing field and exposed string-typed Parquet salaries causing
-  false range findings; both were corrected with fixture-backed regression tests.
-- Verification commands: `uv sync`, `uv run pytest`,
-  `uv run ruff format --check .`, `uv run ruff check .`, and `uv run mypy src`.
+- `uv run mypy src`: passed for 17 source files.
+- Fixture-backed dry-run, full import, validation, exact/fuzzy search, collision,
+  DuckDB-view, and occupation-to-skill smoke tests passed.
+- No real official ESCO package was tested or downloaded; tests use a tiny
+  synthetic ESCO-like CSV package only.
 
 ## Assumptions and limitations
 
-- NYC field mappings use the published `kpav-sd4t` names represented by sanitized
-  fixtures; the dataset ID is configurable if the public dataset changes.
-- `posting_updated` is used only when present as the available posting-until value.
-- Unsupported or malformed values are rejected rather than silently coerced.
-- Raw snapshots are source evidence; canonical Parquet is normalized query data,
-  not a claim of analytical findings.
+- English is the only validated language, while language remains explicit in
+  partitions and normalized tables for future multilingual work.
+- Header discovery supports documented column aliases, not every historical or
+  future ESCO export layout.
+- Fuzzy similarity uses `difflib.SequenceMatcher`; scores rank candidates and are
+  not extraction confidence or analytical evidence.
+- Ambiguous and blocked aliases are never marked as certain matches.
+- Users remain responsible for obtaining ESCO and complying with its license.
 
 ## Not implemented
 
-- ESCO, skill extraction, deduplication, forecasting, recommendations, dashboards,
-  and research experiments. Session 4 has not started.
+- Skill extraction, posting deduplication, exploratory analysis, forecasting,
+  recommendations, dashboards, and research experiments. Session 5 has not started.
 
 ## Recommended next step
 
-Review and merge Session 3 independently. Do not begin Session 4 in this branch.
+Review and merge Session 4 independently. Do not begin Session 5 in this branch.
