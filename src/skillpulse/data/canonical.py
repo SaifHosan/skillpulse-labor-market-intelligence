@@ -172,7 +172,9 @@ def transform_nyc_job(
         location_text=_text(record.get("work_location")),
         remote_type=None,
         date_posted=_datetime(record.get("posting_date")),
-        date_closed=_datetime(record.get("posting_updated")),
+        date_closed=_datetime(
+            record.get("post_until") or record.get("posting_updated")
+        ),
         salary_min=_decimal(record.get("salary_range_from")),
         salary_max=_decimal(record.get("salary_range_to")),
         salary_currency="USD"

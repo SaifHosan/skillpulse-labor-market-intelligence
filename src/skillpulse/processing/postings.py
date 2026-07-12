@@ -105,6 +105,16 @@ def transform_records(
             "CREATE TABLE postings AS SELECT * FROM read_json_auto(?)",
             [str(input_json)],
         )
+        connection.execute(
+            "ALTER TABLE postings ALTER COLUMN salary_min TYPE DECIMAL(18, 2)"
+        )
+        connection.execute(
+            "ALTER TABLE postings ALTER COLUMN salary_max TYPE DECIMAL(18, 2)"
+        )
+        for column in ("date_posted", "date_closed", "ingested_at"):
+            connection.execute(
+                f"ALTER TABLE postings ALTER COLUMN {column} TYPE TIMESTAMPTZ"
+            )
         if not rows:
             connection.execute("DELETE FROM postings")
         connection.execute(f"COPY postings TO '{parquet.as_posix()}' (FORMAT PARQUET)")

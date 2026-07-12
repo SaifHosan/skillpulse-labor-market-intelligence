@@ -27,7 +27,27 @@ Session 3 — NYC Jobs ingestion and canonical multi-source job schema.
 - `uv run ruff check .`: passed.
 - `uv run mypy src`: passed for 16 source files.
 - NYC ingestion, both source transforms, Parquet/DuckDB, and validation smoke tests
-  are fixture-backed and passed without a live API request.
+  are fixture-backed and passed.
+
+## Live NYC compatibility check
+
+- Checked 2026-07-12 at 11:56:57 UTC against the configured public Socrata
+  resource `kpav-sd4t` using the existing adapter without authentication.
+- Scope was exactly two read-only GET results: limit 2, page size 1, two pages of
+  one object each. HTTP retrieval succeeded and the response was an array of
+  objects. Temporary raw and processed files were automatically deleted.
+- Confirmed live fields: `job_id`, `business_title`, `agency`, `work_location`,
+  `posting_date`, `post_until`, `posting_updated`, `salary_range_from`,
+  `salary_range_to`, `salary_frequency`, `job_description`,
+  `minimum_qual_requirements`, and the stable dataset reference inputs.
+- `preferred_skills` was absent from both sampled records and remains optional.
+  Its availability beyond this sample is uncertain. The sample also confirmed
+  that `job_id` can repeat, which validation reports explicitly.
+- Both records transformed successfully. The check identified `post_until` as
+  the compatible closing field and exposed string-typed Parquet salaries causing
+  false range findings; both were corrected with fixture-backed regression tests.
+- Verification commands: `uv sync`, `uv run pytest`,
+  `uv run ruff format --check .`, `uv run ruff check .`, and `uv run mypy src`.
 
 ## Assumptions and limitations
 

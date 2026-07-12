@@ -28,7 +28,8 @@ NYC = {
     "agency": "TEST AGENCY",
     "work_location": "Manhattan",
     "posting_date": "2026-01-01T00:00:00.000",
-    "posting_updated": "2026-02-01T00:00:00.000",
+    "post_until": "2026-02-01T00:00:00.000",
+    "posting_updated": "2026-01-02T00:00:00.000",
     "salary_range_from": "70000",
     "salary_range_to": "90000",
     "salary_frequency": "Annual",
@@ -163,6 +164,11 @@ def test_schema_and_both_source_contracts() -> None:
         and nyc.deterministic_json() == nyc.deterministic_json()
     )
     assert nyc.raw_hash and usa.source_url
+    assert nyc.date_closed == datetime(2026, 2, 1, tzinfo=UTC)
+    legacy = transform_nyc_job(
+        {key: value for key, value in NYC.items() if key != "post_until"}, "snap-n", NOW
+    )
+    assert legacy.date_closed == datetime(2026, 1, 2, tzinfo=UTC)
     with pytest.raises(ValueError):
         transform_nyc_job({"job_id": "x"}, "snap", NOW)
     with pytest.raises(ValueError):
@@ -214,6 +220,7 @@ def test_parquet_view_validation_and_overwrite(tmp_path: Path) -> None:
         report.total_rows == 2
         and report.rejected_record_count == 1
         and report.duplicate_posting_ids == 0
+        and report.impossible_salary_ranges == 0
     )
     with pytest.raises(FileExistsError):
         transform_records(
