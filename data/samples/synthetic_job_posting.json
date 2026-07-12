@@ -1,0 +1,9 @@
+{
+  "fixture_type": "synthetic",
+  "notice": "Invented test data; not real labor-market evidence.",
+  "job_id": "synthetic-001",
+  "title": "Synthetic Data Analyst",
+  "organization": "Example Organization",
+  "location": "Example City",
+  "description": "A fictional posting used only to exercise local tooling."
+}

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "skillpulse"
+version = "0.1.0"
+description = "Engineering foundation for the SkillPulse labor-market intelligence project."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "SkillPulse contributors" }]
+dependencies = [
+    "duckdb>=1.0",
+    "pydantic-settings>=2.0",
+]
+
+[project.scripts]
+skillpulse = "skillpulse.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.5",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/skillpulse"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=skillpulse --cov-report=term-missing"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["skillpulse"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["skillpulse"]
+mypy_path = "src"
