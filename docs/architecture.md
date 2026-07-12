@@ -36,4 +36,12 @@ Parquet and queried with DuckDB. Generated datasets carry source, retrieval time
 schema version, row count, and checksum metadata, and analytical outputs identify
 the source snapshot from which they were derived.
 
-No ingestion pipeline or analytical workflow is implemented in Session 1.
+## Session 3 ingestion and canonical layer
+
+The Socrata adapter reads NYC Jobs (`kpav-sd4t`) into immutable paginated raw
+snapshots. Source-specific pure transformations map NYC and USAJOBS records to
+canonical schema `1.0.0`; malformed records are retained as structured rejection
+metadata. Successful records are atomically published as partitioned Parquet.
+DuckDB views query the partitions in place rather than copying them into a
+database. Validation reports preserve snapshot lineage and are not labor-market
+findings. Skill extraction and downstream analytics remain unimplemented.
