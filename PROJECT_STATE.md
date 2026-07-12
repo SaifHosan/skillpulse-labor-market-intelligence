@@ -2,37 +2,47 @@
 
 ## Current milestone
 
-Session 2 — robust USAJOBS raw-data ingestion.
+Session 3 — NYC Jobs ingestion and canonical multi-source job schema.
 
 ## Completed
 
-- Python package, CLI, typed settings, and DuckDB environment doctor.
-- Automated tests, quality tooling, pre-commit, and CI configuration.
-- Credential-free historical JSON ingestion from local files or HTTPS.
-- Credential-gated, paginated current USAJOBS search with bounded retries.
-- Immutable raw snapshots with source, UTC retrieval time, schema version, row
-  count, and SHA-256 checksum manifests.
-- Mocked transport tests; no credentials or live labor-market data are committed.
+- Session 1 repository foundation and Session 2 USAJOBS ingestion remain intact.
+- Configurable NYC Open Data Socrata adapter for dataset `kpav-sd4t` with limits,
+  pagination, date filters, timeout, bounded retries, pacing, dry-run planning,
+  immutable page snapshots, versioned manifests, and SHA-256 checksums.
+- Typed canonical `JobPosting` schema version `1.0.0`, deterministic posting IDs,
+  UTC timestamps, decimal-safe salaries, and structured transformation rejections.
+- Source transformations for USAJOBS current/historical shapes and NYC Jobs.
+- Atomic immutable Hive-partitioned Parquet output with lineage manifests.
+- DuckDB view creation and JSON/human-readable validation reports.
+- Canonical data dictionary, source mappings, and documented limitations.
 
 ## Verification
 
-- Run `uv run pytest`, `uv run ruff format --check .`, `uv run ruff check .`, and
-  `uv run mypy src` before merging.
+- CPython 3.12.13 on Windows.
+- `uv sync`: passed; 34 packages resolved and 33 installed packages checked.
+- All requested CLI help commands: passed.
+- `uv run pytest`: 17 tests passed with 80% total coverage.
+- `uv run ruff format --check .`: 21 files already formatted.
+- `uv run ruff check .`: passed.
+- `uv run mypy src`: passed for 16 source files.
+- NYC ingestion, both source transforms, Parquet/DuckDB, and validation smoke tests
+  are fixture-backed and passed without a live API request.
 
-## Assumptions
+## Assumptions and limitations
 
-- Python 3.11 and 3.12 remain supported.
-- Historical exports are JSON objects/arrays; current search uses the documented
-  USAJOBS API response envelope.
-- Raw snapshots are immutable and are not analytical evidence until normalized.
+- NYC field mappings use the published `kpav-sd4t` names represented by sanitized
+  fixtures; the dataset ID is configurable if the public dataset changes.
+- `posting_updated` is used only when present as the available posting-until value.
+- Unsupported or malformed values are rejected rather than silently coerced.
+- Raw snapshots are source evidence; canonical Parquet is normalized query data,
+  not a claim of analytical findings.
 
-## Known issues
+## Not implemented
 
-- Skill extraction, analysis, forecasting, recommendations, dashboards, and
-  research experiments are not implemented.
-- Historical ZIP/CSV bulk exports are not yet supported.
+- ESCO, skill extraction, deduplication, forecasting, recommendations, dashboards,
+  and research experiments. Session 4 has not started.
 
 ## Recommended next step
 
-Implement Session 3 processing: normalize a named raw snapshot into Parquet,
-preserve source-snapshot lineage, and query it with DuckDB.
+Review and merge Session 3 independently. Do not begin Session 4 in this branch.

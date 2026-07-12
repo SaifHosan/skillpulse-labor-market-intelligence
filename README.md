@@ -4,7 +4,8 @@ SkillPulse is planned as a system for analyzing public job advertisements,
 standardizing skills, measuring labor-market demand, and producing explainable
 skill-gap reports for data and AI careers.
 
-This repository contains the engineering foundation and USAJOBS raw ingestion.
+This repository contains the foundation, USAJOBS and NYC Jobs raw ingestion, and
+a canonical cross-source job-posting schema with Parquet and DuckDB validation.
 It does not yet implement skill extraction, analysis, forecasting,
 recommendations, dashboards, or research experiments.
 
@@ -56,6 +57,20 @@ uv run skillpulse ingest-usajobs current --keyword "data science" --location "Re
 Each run creates an immutable directory under `data/raw/usajobs/` containing the
 records and a provenance manifest with source, retrieval time, schema version,
 row count, and SHA-256 checksum.
+
+Session 3 commands (all support `--help`) are:
+
+```bash
+uv run skillpulse ingest nyc-jobs --limit 100 --dry-run
+uv run skillpulse transform postings --source nyc_jobs --snapshot-id SNAPSHOT
+uv run skillpulse data validate --json
+```
+
+NYC Jobs uses the configurable Socrata dataset `kpav-sd4t`, bounded pagination,
+timeouts, retries, and request pacing. Canonical outputs are immutable Hive-style
+partitions under `data/processed/job_postings/schema_version=1.0.0/source=.../`.
+Raw snapshots preserve source responses; canonical Parquet provides normalized,
+typed query data. See `docs/data_dictionary.md` for mappings and limitations.
 
 ## Synthetic fixture
 

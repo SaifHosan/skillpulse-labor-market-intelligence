@@ -29,6 +29,8 @@ data/interim/*
 !data/interim/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+*.duckdb
+*.duckdb.wal
 reports/figures/*
 !reports/figures/.gitkeep
 reports/tables/*

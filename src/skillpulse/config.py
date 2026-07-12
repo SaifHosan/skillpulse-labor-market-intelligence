@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO")
     usajobs_api_key: str | None = Field(default=None, repr=False)
     usajobs_user_agent: str | None = Field(default=None)
+    nyc_jobs_dataset_id: str = Field(default="kpav-sd4t")
 
     @field_validator("data_dir")
     @classmethod
