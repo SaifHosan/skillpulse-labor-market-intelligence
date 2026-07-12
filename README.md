@@ -4,8 +4,8 @@ SkillPulse is planned as a system for analyzing public job advertisements,
 standardizing skills, measuring labor-market demand, and producing explainable
 skill-gap reports for data and AI careers.
 
-This repository currently contains **Session 1 only**: the engineering foundation.
-It does not yet implement data ingestion, skill extraction, analysis, forecasting,
+This repository contains the engineering foundation and USAJOBS raw ingestion.
+It does not yet implement skill extraction, analysis, forecasting,
 recommendations, dashboards, or research experiments.
 
 ## Requirements
@@ -39,6 +39,23 @@ Configuration is read from environment variables:
 
 Copy `.env.example` values into your shell or local tooling if useful. Do not
 commit a real `.env` file or credentials.
+
+USAJOBS ingestion supports credential-free historical JSON files or HTTPS URLs:
+
+```bash
+uv run skillpulse ingest-usajobs historical PATH_OR_HTTPS_URL
+```
+
+Current search requires `SKILLPULSE_USAJOBS_API_KEY` and
+`SKILLPULSE_USAJOBS_USER_AGENT` (the registered email address):
+
+```bash
+uv run skillpulse ingest-usajobs current --keyword "data science" --location "Remote"
+```
+
+Each run creates an immutable directory under `data/raw/usajobs/` containing the
+records and a provenance manifest with source, retrieval time, schema version,
+row count, and SHA-256 checksum.
 
 ## Synthetic fixture
 

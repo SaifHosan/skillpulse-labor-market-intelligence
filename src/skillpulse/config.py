@@ -15,6 +15,8 @@ class Settings(BaseSettings):
 
     data_dir: Path = Field(default=Path("data"))
     log_level: str = Field(default="INFO")
+    usajobs_api_key: str | None = Field(default=None, repr=False)
+    usajobs_user_agent: str | None = Field(default=None)
 
     @field_validator("data_dir")
     @classmethod

@@ -10,6 +10,7 @@ import duckdb
 
 from skillpulse import __version__
 from skillpulse.config import Settings, get_settings
+from skillpulse.data.usajobs import ingest_current, ingest_historical
 
 CheckResult: TypeAlias = tuple[bool, str]
 
@@ -89,6 +90,34 @@ def _doctor_command() -> int:
     return run_doctor()
 
 
+def _ingest_historical_command(source: str) -> int:
+    manifest = ingest_historical(source, get_settings().data_dir)
+    print(f"Wrote {manifest.row_count} records; sha256={manifest.checksum_sha256}")
+    return 0
+
+
+def _ingest_current_command(keyword: str, location: str | None) -> int:
+    settings = get_settings()
+    query = {"Keyword": keyword}
+    if location:
+        query["LocationName"] = location
+    if not settings.usajobs_api_key or not settings.usajobs_user_agent:
+        print(
+            "Current search requires SKILLPULSE_USAJOBS_API_KEY and "
+            "SKILLPULSE_USAJOBS_USER_AGENT.",
+            file=sys.stderr,
+        )
+        return 2
+    manifest = ingest_current(
+        query,
+        settings.data_dir,
+        api_key=settings.usajobs_api_key,
+        user_agent=settings.usajobs_user_agent,
+    )
+    print(f"Wrote {manifest.row_count} records; sha256={manifest.checksum_sha256}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
@@ -104,6 +133,13 @@ def build_parser() -> argparse.ArgumentParser:
         "doctor", help="check the local development environment"
     )
     doctor_parser.set_defaults(handler=_doctor_command)
+    ingest_parser = subparsers.add_parser("ingest-usajobs", help="ingest USAJOBS data")
+    modes = ingest_parser.add_subparsers(dest="ingest_mode", required=True)
+    historical = modes.add_parser("historical", help="ingest historical JSON")
+    historical.add_argument("source")
+    current = modes.add_parser("current", help="search the current API")
+    current.add_argument("--keyword", required=True)
+    current.add_argument("--location")
     return parser
 
 
@@ -111,6 +147,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the SkillPulse command-line interface."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "ingest-usajobs" and args.ingest_mode == "historical":
+        return _ingest_historical_command(args.source)
+    if args.command == "ingest-usajobs" and args.ingest_mode == "current":
+        return _ingest_current_command(args.keyword, args.location)
     handler: Callable[[], int] | None = getattr(args, "handler", None)
     if handler is None:
         parser.print_help()
