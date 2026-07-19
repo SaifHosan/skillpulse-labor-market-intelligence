@@ -13,14 +13,19 @@ Relative package paths resolve from the repository root.
 Release filenames are not stable, so discovery scans CSV headers. A skill concept
 file must contain `conceptUri`, `preferredLabel`, and `skillType` or `reuseLevel`.
 Occupation concept files contain `conceptUri` and `preferredLabel` without the
-skill discriminator. Relationship files are recognized from broader/narrower or
-occupation/skill URI columns. Alternate label, description, code, and relation-type
-columns are optional. Missing skill files, duplicate candidates, unsupported
-language, and unsupported schemas produce actionable errors.
+skill discriminator. Derived collection and group exports are excluded using their
+structural hierarchy and scheme columns. Relationship files are recognized from
+broader/narrower, original/related skill, or occupation/skill URI columns. Alternate
+label, description, code, and relation-type columns are optional. ESCO v1.2.1
+newline-separated alternate labels are expanded into individual aliases. Missing
+skill files, duplicate candidates, unsupported language, and unsupported schemas
+produce actionable errors.
 
 Use `taxonomy import-esco ... --dry-run` to display candidate files, source row
 counts, and the output directory without writes. A completed import is never
 overwritten. Publication uses a sibling staging directory and atomic rename.
+Native DuckDB loading uses transient per-table CSV files inside staging; each is
+deleted immediately after its typed Parquet table is written and none is published.
 
 ## Normalized tables
 
@@ -37,7 +42,8 @@ overwritten. Publication uses a sibling staging directory and atomic rename.
 Every Parquet schema has deterministic column order and explicit DuckDB types.
 The manifest records taxonomy/schema/software versions, UTC import time, source
 filenames and checksums, input/output counts, rejections, collisions, and output
-checksums. Malformed rows go to `rejections.json`.
+checksums. Malformed rows and later occurrences of duplicate concept URIs go to
+`rejections.json`; the first source occurrence is retained deterministically.
 
 ## Alias semantics
 

@@ -23,6 +23,7 @@ TAXONOMY_SCHEMA_VERSION = "1.0.0"
 SUPPORTED_LANGUAGES = {"en"}
 BLOCKED_ALIASES_VERSION = "1.0.0"
 DEFAULT_BLOCKED_ALIASES = frozenset({"it"})
+CSV_NULL_SENTINEL = "__SKILLPULSE_NULL__"
 
 TABLE_SCHEMAS: dict[str, tuple[tuple[str, str], ...]] = {
     "skills": (
@@ -138,18 +139,29 @@ def _value(row: Mapping[str, str], *names: str) -> str | None:
 def _aliases(value: str | None) -> list[str]:
     if not value:
         return []
-    delimiter = "|" if "|" in value else ";"
-    return [item.strip() for item in value.split(delimiter) if item.strip()]
+    if "\n" in value or "\r" in value:
+        items = value.splitlines()
+    else:
+        delimiter = "|" if "|" in value else ";"
+        items = value.split(delimiter)
+    return [item.strip() for item in items if item.strip()]
 
 
 def _classify(headers: set[str]) -> str | None:
     lowered = {header.casefold() for header in headers}
     if {"concepturi", "preferredlabel"} <= lowered:
-        return (
-            "skills"
-            if "skilltype" in lowered or "reuselevel" in lowered
-            else "occupations"
-        )
+        if "skilltype" in lowered or "reuselevel" in lowered:
+            # Collection exports share the concept columns with the canonical
+            # skill table but add their collection hierarchy directly.
+            return "skills" if "broaderconcepturi" not in lowered else None
+        if "broaderconcepturi" in lowered or "greenshare" in lowered:
+            return None
+        occupation_markers = {"iscogroup", "regulatedprofessionnote", "nacecode"}
+        if occupation_markers & lowered or "inscheme" not in lowered:
+            return "occupations"
+        return None
+    if {"originalskilluri", "relatedskilluri"} <= lowered:
+        return "skill_relations"
     if {"broaderconcepturi", "narrowerconcepturi"} <= lowered or {
         "broaderuri",
         "narroweruri",
@@ -222,11 +234,24 @@ def _write_table(
     columns = ", ".join(f"{name} {kind}" for name, kind in schema)
     connection.execute(f"CREATE OR REPLACE TABLE {table} ({columns})")
     if rows:
-        placeholders = ", ".join("?" for _ in schema)
-        connection.executemany(
-            f"INSERT INTO {table} VALUES ({placeholders})",
-            [[row.get(name) for name, _ in schema] for row in rows],
-        )
+        load_path = destination.with_suffix(".load.csv")
+        try:
+            with load_path.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.writer(handle)
+                for row in rows:
+                    values = [row.get(name) for name, _ in schema]
+                    writer.writerow(
+                        [
+                            CSV_NULL_SENTINEL if value is None else value
+                            for value in values
+                        ]
+                    )
+            connection.execute(
+                f"COPY {table} FROM '{load_path.as_posix()}' "
+                f"(FORMAT CSV, HEADER FALSE, NULLSTR '{CSV_NULL_SENTINEL}')"
+            )
+        finally:
+            load_path.unlink(missing_ok=True)
     connection.execute(f"COPY {table} TO '{destination.as_posix()}' (FORMAT PARQUET)")
 
 
@@ -266,6 +291,15 @@ def import_package(
                     }
                 )
                 continue
+            if uri in uri_to_skill:
+                rejections.append(
+                    {
+                        "table": "skills",
+                        "row": str(row_number),
+                        "reason": "duplicate URI",
+                    }
+                )
+                continue
             skill_id = stable_id(uri)
             uri_to_skill[uri] = skill_id
             skills.append(
@@ -301,8 +335,12 @@ def import_package(
                 )
         if "skill_relations" in plan.files:
             for row in _read(plan.files["skill_relations"]):
-                source = _value(row, "broaderConceptUri", "broaderUri")
-                target_uri = _value(row, "narrowerConceptUri", "narrowerUri")
+                source = _value(
+                    row, "broaderConceptUri", "broaderUri", "originalSkillUri"
+                )
+                target_uri = _value(
+                    row, "narrowerConceptUri", "narrowerUri", "relatedSkillUri"
+                )
                 if source and target_uri:
                     relations.append(
                         {
@@ -335,6 +373,15 @@ def import_package(
                             "table": "occupations",
                             "row": str(row_number),
                             "reason": "missing URI or preferred label",
+                        }
+                    )
+                    continue
+                if uri in uri_to_occupation:
+                    rejections.append(
+                        {
+                            "table": "occupations",
+                            "row": str(row_number),
+                            "reason": "duplicate URI",
                         }
                     )
                     continue

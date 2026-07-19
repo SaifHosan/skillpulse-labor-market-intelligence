@@ -177,6 +177,175 @@ def test_discovery_supports_alternate_names_and_errors(tmp_path: Path) -> None:
         )
 
 
+def test_official_v1_2_1_headers_ignore_derived_collections(tmp_path: Path) -> None:
+    source = tmp_path / "official-layout"
+    write_csv(
+        source / "canonical-skills.csv",
+        [
+            {
+                "conceptType": "KnowledgeSkillCompetence",
+                "conceptUri": "urn:skill:one",
+                "skillType": "skill/competence",
+                "reuseLevel": "cross-sector",
+                "preferredLabel": "Primary skill",
+                "altLabels": "First alias\nSecond alias",
+                "hiddenLabels": "",
+                "status": "released",
+                "modifiedDate": "2024-01-01",
+                "scopeNote": "",
+                "definition": "",
+                "inScheme": "urn:scheme:skills",
+                "description": "Description",
+            },
+            {
+                "conceptType": "KnowledgeSkillCompetence",
+                "conceptUri": "urn:skill:one",
+                "skillType": "skill/competence",
+                "reuseLevel": "cross-sector",
+                "preferredLabel": "Primary skill",
+                "altLabels": "First alias\nSecond alias",
+                "hiddenLabels": "",
+                "status": "released",
+                "modifiedDate": "2024-02-01",
+                "scopeNote": "",
+                "definition": "",
+                "inScheme": "urn:scheme:skills",
+                "description": "Description",
+            },
+        ],
+    )
+    write_csv(
+        source / "derived-skill-collection.csv",
+        [
+            {
+                "conceptType": "KnowledgeSkillCompetence",
+                "conceptUri": "urn:skill:one",
+                "preferredLabel": "Primary skill",
+                "status": "released",
+                "skillType": "skill/competence",
+                "reuseLevel": "cross-sector",
+                "altLabels": "",
+                "description": "Description",
+                "broaderConceptUri": "urn:collection:one",
+                "broaderConceptPT": "Collection",
+            }
+        ],
+    )
+    write_csv(
+        source / "canonical-occupations.csv",
+        [
+            {
+                "conceptType": "Occupation",
+                "conceptUri": "urn:occupation:one",
+                "iscoGroup": "1234",
+                "preferredLabel": "Test occupation",
+                "altLabels": "",
+                "hiddenLabels": "",
+                "status": "released",
+                "modifiedDate": "2024-01-01",
+                "regulatedProfessionNote": "unregulated",
+                "scopeNote": "",
+                "definition": "",
+                "inScheme": "urn:scheme:occupations",
+                "description": "Description",
+                "code": "1234.1",
+                "naceCode": "",
+            },
+            {
+                "conceptType": "Occupation",
+                "conceptUri": "urn:occupation:one",
+                "iscoGroup": "1234",
+                "preferredLabel": "Test occupation",
+                "altLabels": "",
+                "hiddenLabels": "",
+                "status": "released",
+                "modifiedDate": "2024-02-01",
+                "regulatedProfessionNote": "unregulated",
+                "scopeNote": "",
+                "definition": "",
+                "inScheme": "urn:scheme:occupations",
+                "description": "Description",
+                "code": "1234.1",
+                "naceCode": "",
+            },
+        ],
+    )
+    write_csv(
+        source / "occupation-groups.csv",
+        [
+            {
+                "conceptType": "ISCOGroup",
+                "conceptUri": "urn:group:one",
+                "code": "1234",
+                "preferredLabel": "Test group",
+                "status": "released",
+                "altLabels": "",
+                "inScheme": "urn:scheme:groups",
+                "description": "Description",
+            }
+        ],
+    )
+    write_csv(
+        source / "skill-relations.csv",
+        [
+            {
+                "originalSkillUri": "urn:skill:one",
+                "originalSkillType": "skill/competence",
+                "relationType": "optional",
+                "relatedSkillType": "knowledge",
+                "relatedSkillUri": "urn:skill:one",
+            }
+        ],
+    )
+    write_csv(
+        source / "occupation-skill-relations.csv",
+        [
+            {
+                "occupationUri": "urn:occupation:one",
+                "occupationLabel": "Test occupation",
+                "relationType": "essential",
+                "skillType": "skill/competence",
+                "skillUri": "urn:skill:one",
+                "skillLabel": "Primary skill",
+            }
+        ],
+    )
+
+    plan = discover_package(
+        source, version="1.2.1", language="en", output_root=tmp_path / "output"
+    )
+    assert {name: Path(path).name for name, path in plan.files.items()} == {
+        "occupation_skill_relations": "occupation-skill-relations.csv",
+        "occupations": "canonical-occupations.csv",
+        "skill_relations": "skill-relations.csv",
+        "skills": "canonical-skills.csv",
+    }
+    manifest = import_package(plan)
+    root = Path(plan.output_path)
+    assert manifest.output_row_counts == {
+        "skills": 1,
+        "skill_aliases": 3,
+        "skill_relations": 1,
+        "occupations": 1,
+        "occupation_skill_relations": 1,
+    }
+    assert manifest.rejection_count == 2
+    rejections = json.loads((root / "rejections.json").read_text(encoding="utf-8"))
+    assert rejections == [
+        {"reason": "duplicate URI", "row": "3", "table": "skills"},
+        {"reason": "duplicate URI", "row": "3", "table": "occupations"},
+    ]
+    assert not list(root.glob("*.load.csv"))
+    assert validate_import(root).duplicate_skill_uris == 0
+    index = TaxonomyIndex(root)
+    assert index.search("First alias", fuzzy=False)[0]["preferred_label"] == (
+        "Primary skill"
+    )
+    assert index.search("Second alias", fuzzy=False)[0]["preferred_label"] == (
+        "Primary skill"
+    )
+
+
 def test_import_manifest_collisions_views_validation_and_overwrite(
     tmp_path: Path,
 ) -> None:
