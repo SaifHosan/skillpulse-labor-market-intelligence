@@ -15,12 +15,26 @@ class Settings(BaseSettings):
 
     data_dir: Path = Field(default=Path("data"))
     log_level: str = Field(default="INFO")
+    usajobs_api_key: str | None = Field(default=None, repr=False)
+    usajobs_user_agent: str | None = Field(default=None)
+    nyc_jobs_dataset_id: str = Field(default="kpav-sd4t")
+    esco_package_path: Path | None = Field(default=None)
+    esco_version: str | None = Field(default=None)
+    esco_language: str = Field(default="en")
 
     @field_validator("data_dir")
     @classmethod
     def resolve_data_dir(cls, value: Path) -> Path:
         """Resolve relative data paths from the repository root."""
         if value.is_absolute():
+            return value
+        return (REPOSITORY_ROOT / value).resolve()
+
+    @field_validator("esco_package_path")
+    @classmethod
+    def resolve_esco_package_path(cls, value: Path | None) -> Path | None:
+        """Resolve an optional ESCO package path from the repository root."""
+        if value is None or value.is_absolute():
             return value
         return (REPOSITORY_ROOT / value).resolve()
 
